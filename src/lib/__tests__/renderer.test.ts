@@ -57,4 +57,39 @@ describe('renderer', () => {
     expect(html).toContain('ゲスト 花子');
     expect(html).toContain('hljs-string');
   });
+
+  it('renders kramdown-compatible footnote markup', () => {
+    const html = buildPreviewHtml({
+      draft: { ...draft, body: '本文[^1]です。\n\n----\n\n[^1]: 注釈の中身' },
+      theme: 'light',
+      cssSource: 'bundled',
+      baseUrl: 'http://localhost:5173/',
+      imageUrlsByFilename: new Map(),
+      imageDir: 'images/0067-PreviewTest',
+    });
+
+    expect(html).toContain('role="doc-noteref"');
+    expect(html).toContain('class="footnote"');
+    expect(html).toContain('class="footnotes"');
+  });
+
+  it('keeps Hotlinks interview dialogue separate from rec-note metadata block', async () => {
+    const { getTemplateById } = await import('../../data/templates');
+    const hotlinks = getTemplateById('interview').createDraft('2026-12-25', '0067');
+    const html = buildPreviewHtml({
+      draft: hotlinks,
+      theme: 'light',
+      cssSource: 'bundled',
+      baseUrl: 'http://localhost:5173/',
+      imageUrlsByFilename: new Map(),
+      imageDir: 'images/0067-HotlinksXX',
+    });
+
+    // 収録メモ（先頭 dt が「聞き手」）と対談本体（先頭 dt が話者名「太郎」）が別々の <dl> になる
+    const dlMatches = [...html.matchAll(/<dl>[\s\S]*?<\/dl>/g)].map((m) => m[0]);
+    expect(dlMatches.length).toBeGreaterThanOrEqual(2);
+    expect(dlMatches[0]).toContain('<dt>聞き手</dt>');
+    expect(dlMatches[1]).toContain('<dt>太郎</dt>');
+    expect(dlMatches[1]).not.toContain('<dt>聞き手</dt>');
+  });
 });

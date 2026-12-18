@@ -80,7 +80,21 @@ const md = new MarkdownIt({
   .use(deflist)
   .use(attrs as unknown as PluginSimple);
 
-// 脚注の外枠を kramdown と同じ .footnotes に揃える（markdown-it-footnote の既定も section.footnotes だが hr 調整）
+// 脚注のマークアップを本家 kramdown（sup[role="doc-noteref"] > a.footnote、div.footnotes）に揃える
+md.renderer.rules.footnote_ref = (tokens, idx) => {
+  const id = String(tokens[idx].meta.id + 1);
+  const subId = tokens[idx].meta.subId > 0 ? `:${tokens[idx].meta.subId}` : '';
+  return `<sup id="fnref:${id}${subId}" role="doc-noteref"><a href="#fn:${id}" class="footnote" rel="footnote">${id}</a></sup>`;
+};
+md.renderer.rules.footnote_open = (tokens, idx) => {
+  const id = String(tokens[idx].meta.id + 1);
+  return `<li id="fn:${id}" role="doc-endnote">`;
+};
+md.renderer.rules.footnote_anchor = (tokens, idx) => {
+  const id = String(tokens[idx].meta.id + 1);
+  const subId = tokens[idx].meta.subId > 0 ? `:${tokens[idx].meta.subId}` : '';
+  return ` <a href="#fnref:${id}${subId}" class="reversefootnote" role="doc-backlink">&#8617;&#xfe0e;</a>`;
+};
 md.renderer.rules.footnote_block_open = () => '<div class="footnotes" role="doc-endnotes"><ol>\n';
 md.renderer.rules.footnote_block_close = () => '</ol></div>\n';
 
